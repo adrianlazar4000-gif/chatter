@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chatter</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .card {
+      width: 100%;
+      max-width: 400px;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 24px;
+    }
+    .field { margin-bottom: 14px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 14px;
+      background: #fff;
+    }
+    .btn {
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 10px;
+      background: #2563eb;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .card .btn { width: 100%; }
+    .chat {
+      display: none;
+      width: 100%;
+      max-width: 760px;
+      height: 80vh;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      overflow: hidden;
+      flex-direction: column;
+      position: relative;
+    }
+    .chat-top {
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .chat-top button {
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+      border: 0;
+      border-radius: 8px;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+    .chat-body { flex: 1; display: flex; min-height: 0; }
+    .msgs {
+      flex: 1;
+      padding: 14px;
+      overflow-y: auto;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .msg {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 8px 12px;
+      max-width: 85%;
+    }
+    .msg.me { background: #dbeafe; border-color: #bfdbfe; }
+    .meta { font-size: 11px; color: #64748b; margin-bottom: 2px; }
+    .users {
+      width: 190px;
+      border-left: 1px solid #e2e8f0;
+      padding: 12px;
+      background: #fff;
+      overflow-y: auto;
+    }
+    .users h3 { margin: 0 0 10px; font-size: 13px; color: #475569; }
+    .users ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+    .bar {
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px;
+      border-top: 1px solid #e2e8f0;
+      background: #fff;
+    }
+    .emoji-btn {
+      width: 42px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+      font-size: 19px;
+      cursor: pointer;
+    }
+    .picker {
+      display: none;
+      position: absolute;
+      bottom: 62px;
+      left: 12px;
+      width: 300px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 8px;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.12);
+    }
+    .tabs { display: flex; gap: 4px; margin-bottom: 6px; }
+    .tabs button { flex: 1; border: 0; background: #f1f5f9; border-radius: 6px; padding: 4px; cursor: pointer; }
+    .tabs button.active { background: #dbeafe; }
+    .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; max-height: 170px; overflow-y: auto; margin-top: 6px; }
+    .grid button { border: 0; background: none; font-size: 19px; cursor: pointer; padding: 3px 0; }
+  </style>
+</head>
+<body>
+
+  <div class="card" id="lobby">
+    <h1 style="margin:0 0 6px;">Chatter</h1>
+    <p style="margin:0 0 18px;color:#64748b;font-size:14px;">Alege Nick și județul.</p>
+    <div class="field">
+      <label for="nick">Nick</label>
+      <input id="nick" placeholder="Ex: Andrei" maxlength="24">
+    </div>
+    <div class="field">
+      <label for="county">Județul</label>
+      <select id="county">
+        <option>Alba</option><option>Arad</option><option>Argeș</option><option>Bacău</option>
+        <option>Bihor</option><option>Bistrița-Năsăud</option><option>Botoșani</option><option>Brașov</option>
+        <option>Brăila</option><option>București</option><option>Buzău</option><option>Caraș-Severin</option>
+        <option>Călărași</option><option>Cluj</option><option>Constanța</option><option>Covasna</option>
+        <option>Dâmbovița</option><option>Dolj</option><option>Galați</option><option>Giurgiu</option>
+        <option>Gorj</option><option>Harghita</option><option>Hunedoara</option><option>Ialomița</option>
+        <option>Iași</option><option>Ilfov</option><option>Maramureș</option><option>Mehedinți</option>
+        <option>Mureș</option><option>Neamț</option><option>Olt</option><option>Prahova</option>
+        <option>Satu Mare</option><option>Sălaj</option><option>Sibiu</option><option>Suceava</option>
+        <option>Teleorman</option><option>Timiș</option><option>Tulcea</option><option>Vaslui</option>
+        <option>Vâlcea</option><option>Vrancea</option>
+      </select>
+    </div>
+    <button class="btn" type="button" onclick="enterChat()">Intră în chat</button>
+  </div>
+
+  <div class="chat" id="chat">
+    <div class="chat-top">
+      <strong id="title">Chatter</strong>
+      <button type="button" onclick="backLobby()">Schimbă camera</button>
+    </div>
+    <div class="chat-body">
+      <div class="msgs" id="msgs"></div>
+      <div class="users">
+        <h3 id="usersCount">Online (0)</h3>
+        <ul id="users"></ul>
+      </div>
+    </div>
+    <div class="picker" id="picker">
+      <div class="tabs" id="tabs"></div>
+      <input id="emojiSearch" placeholder="Caută emoji..." oninput="drawEmojis()">
+      <div class="grid" id="grid"></div>
+    </div>
+    <form class="bar" onsubmit="sendMsg(event)">
+      <button class="emoji-btn" type="button" onclick="togglePicker()">😊</button>
+      <input id="txt" placeholder="Scrie un mesaj..." autocomplete="off">
+      <button class="btn" type="submit">Trimite</button>
+    </form>
+  </div>
+
+  <script>
+    const MAX_MSGS = 100;
+    const CATS = [
+      { i: '😀', k: [['😀','zambet'],['😄','ras'],['😂','lacrimi'],['🤣','ras'],['😉','ochi'],['😊','rusinat'],['😍','inima'],['😎','cool'],['🥳','petrecere'],['🤔','gand'],['😢','trist'],['😡','nervos']] },
+      { i: '👍', k: [['👋','salut'],['👌','ok'],['✌️','pace'],['👍','like'],['👏','bravo'],['🙌','ura'],['🤝','acord'],['🙏','multumesc'],['💪','forta'],['👀','ochi']] },
+      { i: '❤️', k: [['❤️','inima'],['🔥','foc'],['✨','stele'],['💯','suta'],['⭐','stea'],['💔','franta']] },
+      { i: '🎉', k: [['🎉','petrecere'],['☕','cafea'],['🍕','pizza'],['🍺','bere'],['🎵','muzica'],['🎮','joc'],['⚽','fotbal'],['🏆','trofeu'],['🚀','racheta'],['🇷🇴','romania']] }
+    ];
+    let me = '', room = '', catIdx = 0;
+    const isHttp = location.protocol === 'http:' || location.protocol === 'https:';
+    let ws = null;
+    const pendingQueue = [];
+    const bc = (!isHttp && 'BroadcastChannel' in window) ? new BroadcastChannel('chatter_clean') : null;
+    const online = new Map();
+    const roomMsgs = new Map();
+    const id = Math.random().toString(36).slice(2);
+
+    function connectWs() {
+      if (!isHttp) return;
+      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+      ws = new WebSocket(`${proto}://${location.host}`);
+      ws.onopen = () => {
+        while (pendingQueue.length) ws.send(JSON.stringify(pendingQueue.shift()));
+        if (room) ws.send(JSON.stringify({ t: 'join', me, room }));
+      };
+      ws.onmessage = (e) => {
+        let d;
+        try { d = JSON.parse(e.data); } catch { return; }
+        if (!d) return;
+        if (d.t === 'history' && d.room === room) {
+          roomMsgs.set(room, (d.msgs || []).slice(-MAX_MSGS));
+          renderRoomMsgs();
+        } else if (d.t === 'users' && d.room === room) {
+          document.getElementById('usersCount').textContent = `Online (${d.users.length})`;
+          document.getElementById('users').innerHTML = d.users.map(n => `<li>🟢 ${n}</li>`).join('');
+        } else if (d.t === 'msg' && d.room) {
+          storeMsg(d.room, d.user, d.text, d.time);
+        }
+      };
+      ws.onclose = () => {
+        ws = null;
+        setTimeout(connectWs, 2000);
+      };
+    }
+    connectWs();
+
+    function sendNet(payload) {
+      if (ws && ws.readyState === 1) {
+        ws.send(JSON.stringify(payload));
+      } else if (ws && isHttp) {
+        pendingQueue.push(payload);
+      } else if (bc) {
+        bc.postMessage(payload);
+      }
+    }
+
+    function renderUsers() {
+      const list = [...online.values()].filter(u => u.room === room).map(u => u.me);
+      document.getElementById('usersCount').textContent = `Online (${list.length})`;
+      document.getElementById('users').innerHTML = list.map(n => `<li>🟢 ${n}</li>`).join('');
+    }
+
+    function renderRoomMsgs() {
+      const box = document.getElementById('msgs');
+      const list = roomMsgs.get(room) || [];
+      box.innerHTML = '';
+      list.forEach(({ user, text, time }) => {
+        const d = document.createElement('div');
+        d.className = 'msg' + (user === me ? ' me' : '');
+        d.innerHTML = `<div class="meta">${user} · ${time}</div><div></div>`;
+        d.lastChild.textContent = text;
+        box.appendChild(d);
+      });
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function enterChat() {
+      me = document.getElementById('nick').value.trim() || 'Anonim';
+      room = document.getElementById('county').value;
+      document.getElementById('title').textContent = `Chatter — #${room}`;
+      document.getElementById('lobby').style.display = 'none';
+      document.getElementById('chat').style.display = 'flex';
+      renderRoomMsgs();
+      if (!isHttp) {
+        online.set(id, { me, room });
+        renderUsers();
+      }
+      sendNet({ t: 'join', id, me, room });
+      document.getElementById('txt').focus();
+    }
+
+    function backLobby() {
+      const prevRoom = room;
+      room = '';
+      if (!isHttp) {
+        online.delete(id);
+        renderUsers();
+      }
+      sendNet({ t: 'leave', id, room: prevRoom });
+      document.getElementById('picker').style.display = 'none';
+      document.getElementById('chat').style.display = 'none';
+      document.getElementById('lobby').style.display = 'block';
+    }
+
+    function storeMsg(targetRoom, user, text, time) {
+      if (!targetRoom) return;
+      const list = roomMsgs.get(targetRoom) || [];
+      list.push({ user, text, time });
+      if (list.length > MAX_MSGS) list.splice(0, list.length - MAX_MSGS);
+      roomMsgs.set(targetRoom, list);
+      if (targetRoom === room) renderRoomMsgs();
+    }
+
+    function sendMsg(e) {
+      e.preventDefault();
+      const inp = document.getElementById('txt');
+      const text = inp.value.trim();
+      if (!text || !room) return;
+      const time = new Date().toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' });
+      const currentRoom = room;
+      if (!isHttp) {
+        storeMsg(currentRoom, me, text, time);
+      }
+      sendNet({ t: 'msg', id, room: currentRoom, user: me, text, time });
+      inp.value = '';
+    }
+
+    if (bc) {
+      bc.onmessage = ({ data: d }) => {
+        if (!d) return;
+        if (d.t === 'join') {
+          online.set(d.id, { me: d.me, room: d.room });
+          if (room) renderUsers();
+          if (room) bc.postMessage({ t: 'here', id, me, room });
+        } else if (d.t === 'here') {
+          online.set(d.id, { me: d.me, room: d.room });
+          if (room) renderUsers();
+        } else if (d.t === 'leave') {
+          online.delete(d.id);
+          if (room) renderUsers();
+        } else if (d.t === 'msg' && d.room) {
+          storeMsg(d.room, d.user, d.text, d.time);
+        }
+      };
+    }
+
+    function togglePicker() {
+      const p = document.getElementById('picker');
+      p.style.display = p.style.display === 'block' ? 'none' : 'block';
+      if (p.style.display === 'block') { drawTabs(); drawEmojis(); }
+    }
+    function drawTabs() {
+      document.getElementById('tabs').innerHTML = CATS.map((c, idx) =>
+        `<button type="button" class="${idx===catIdx?'active':''}" onclick="catIdx=${idx};document.getElementById('emojiSearch').value='';drawTabs();drawEmojis();">${c.i}</button>`
+      ).join('');
+    }
+    function drawEmojis() {
+      const q = document.getElementById('emojiSearch').value.trim().toLowerCase();
+      const items = q
+        ? CATS.flatMap(c => c.k).filter(([, w]) => w.includes(q))
+        : CATS[catIdx].k;
+      document.getElementById('grid').innerHTML = items.map(([em]) =>
+        `<button type="button" onclick="const i=document.getElementById('txt');i.value+='${em}';i.focus();">${em}</button>`
+      ).join('');
+    }
+  </script>
+</body>
+</html>

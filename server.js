@@ -1,0 +1,110 @@
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { WebSocketServer } = require('ws');
+
+const PORT = process.env.PORT || 3000;
+const MAX_MSGS = 100;
+const indexPath = path.join(__dirname, 'index.html');
+
+const server = http.createServer((req, res) => {
+  if (req.url === '/' || req.url.startsWith('/?')) {
+    fs.readFile(indexPath, (err, data) => {
+      if (err) {
+        res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Eroare la citirea index.html');
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(data);
+    });
+    return;
+  }
+  res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+  res.end('Not found');
+});
+
+const wss = new WebSocketServer({ server });
+
+const clients = new Map();
+const roomMsgs = new Map();
+
+function broadcastRoomUsers(room) {
+  if (!room) return;
+  const users = [...clients.values()]
+    .filter((c) => c.room === room)
+    .map((c) => c.me);
+  const payload = JSON.stringify({ t: 'users', room, users });
+  for (const c of clients.values()) {
+    if (c.room === room && c.ws.readyState === 1) {
+      c.ws.send(payload);
+    }
+  }
+}
+
+wss.on('connection', (ws) => {
+  const id = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  clients.set(id, { ws, me: '', room: '' });
+
+  ws.on('message', (raw) => {
+    let data;
+    try {
+      data = JSON.parse(raw.toString());
+    } catch {
+      return;
+    }
+    const client = clients.get(id);
+    if (!client || !data) return;
+
+    if (data.t === 'join' && data.room) {
+      const prevRoom = client.room;
+      client.me = String(data.me || 'Anonim').slice(0, 24);
+      client.room = String(data.room);
+      if (prevRoom && prevRoom !== client.room) broadcastRoomUsers(prevRoom);
+      broadcastRoomUsers(client.room);
+
+      const history = roomMsgs.get(client.room) || [];
+      ws.send(JSON.stringify({ t: 'history', room: client.room, msgs: history }));
+      return;
+    }
+
+    if (data.t === 'leave') {
+      const prevRoom = client.room;
+      client.room = '';
+      if (prevRoom) broadcastRoomUsers(prevRoom);
+      return;
+    }
+
+    if (data.t === 'msg' && client.room && typeof data.text === 'string') {
+      const text = data.text.trim().slice(0, 500);
+      if (!text) return;
+      const msg = {
+        user: client.me || 'Anonim',
+        text,
+        time: new Date().toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })
+      };
+      const list = roomMsgs.get(client.room) || [];
+      list.push(msg);
+      if (list.length > MAX_MSGS) list.splice(0, list.length - MAX_MSGS);
+      roomMsgs.set(client.room, list);
+
+      const payload = JSON.stringify({ t: 'msg', room: client.room, ...msg });
+      for (const c of clients.values()) {
+        if (c.room === client.room && c.ws.readyState === 1) {
+          c.ws.send(payload);
+        }
+      }
+    }
+  });
+
+  ws.on('close', () => {
+    const client = clients.get(id);
+    const prevRoom = client ? client.room : '';
+    clients.delete(id);
+    if (prevRoom) broadcastRoomUsers(prevRoom);
+  });
+});
+
+server.listen(PORT, () => {
+  console.log(`Chatter rulează pe portul ${PORT}`);
+});
