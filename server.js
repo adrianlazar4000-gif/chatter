@@ -8,6 +8,16 @@ const MAX_MSGS = 100;
 const indexPath = path.join(__dirname, 'index.html');
 const logoPath = path.join(__dirname, 'logo.png');
 
+const ROOMS = [
+  'România / General',
+  'Alba', 'Arad', 'Argeș', 'Bacău', 'Bihor', 'Bistrița-Năsăud', 'Botoșani', 'Brașov',
+  'Brăila', 'București', 'Buzău', 'Caraș-Severin', 'Călărași', 'Cluj', 'Constanța', 'Covasna',
+  'Dâmbovița', 'Dolj', 'Galați', 'Giurgiu', 'Gorj', 'Harghita', 'Hunedoara', 'Ialomița',
+  'Iași', 'Ilfov', 'Maramureș', 'Mehedinți', 'Mureș', 'Neamț', 'Olt', 'Prahova',
+  'Satu Mare', 'Sălaj', 'Sibiu', 'Suceava', 'Teleorman', 'Timiș', 'Tulcea', 'Vaslui',
+  'Vâlcea', 'Vrancea'
+];
+
 const server = http.createServer((req, res) => {
   if (req.url === '/' || req.url.startsWith('/?')) {
     fs.readFile(indexPath, (err, data) => {
@@ -46,6 +56,32 @@ const wss = new WebSocketServer({ server });
 const clients = new Map();
 const roomMsgs = new Map();
 
+function getRoomsSummary() {
+  const counts = {};
+  for (const r of ROOMS) counts[r] = 0;
+
+  let total = 0;
+  for (const c of clients.values()) {
+    if (c.room) {
+      total += 1;
+      counts[c.room] = (counts[c.room] || 0) + 1;
+    }
+  }
+  return { total, counts };
+}
+
+function broadcastRoomsSummary(targetWs = null) {
+  const { total, counts } = getRoomsSummary();
+  const payload = JSON.stringify({ t: 'rooms', total, counts });
+  if (targetWs) {
+    if (targetWs.readyState === 1) targetWs.send(payload);
+    return;
+  }
+  for (const c of clients.values()) {
+    if (c.ws.readyState === 1) c.ws.send(payload);
+  }
+}
+
 function broadcastRoomUsers(room) {
   if (!room) return;
   const users = [...clients.values()]
@@ -62,6 +98,7 @@ function broadcastRoomUsers(room) {
 wss.on('connection', (ws) => {
   const id = Math.random().toString(36).slice(2) + Date.now().toString(36);
   clients.set(id, { ws, me: '', room: '' });
+  broadcastRoomsSummary(ws);
 
   ws.on('message', (raw) => {
     let data;
@@ -76,9 +113,10 @@ wss.on('connection', (ws) => {
     if (data.t === 'join' && data.room) {
       const prevRoom = client.room;
       client.me = String(data.me || 'Anonim').slice(0, 24);
-      client.room = String(data.room);
+      client.room = ROOMS.includes(String(data.room)) ? String(data.room) : ROOMS[0];
       if (prevRoom && prevRoom !== client.room) broadcastRoomUsers(prevRoom);
       broadcastRoomUsers(client.room);
+      broadcastRoomsSummary();
 
       const history = roomMsgs.get(client.room) || [];
       ws.send(JSON.stringify({ t: 'history', room: client.room, msgs: history }));
@@ -89,6 +127,7 @@ wss.on('connection', (ws) => {
       const prevRoom = client.room;
       client.room = '';
       if (prevRoom) broadcastRoomUsers(prevRoom);
+      broadcastRoomsSummary();
       return;
     }
 
@@ -119,6 +158,7 @@ wss.on('connection', (ws) => {
     const prevRoom = client ? client.room : '';
     clients.delete(id);
     if (prevRoom) broadcastRoomUsers(prevRoom);
+    broadcastRoomsSummary();
   });
 });
 
