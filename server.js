@@ -21,7 +21,11 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
-  if (req.url === '/logo.png' || req.url.startsWith('/logo.png?')) {
+  if (
+    req.url === '/favicon.ico' ||
+    req.url === '/logo.png' ||
+    req.url.startsWith('/logo.png?')
+  ) {
     fs.readFile(logoPath, (err, data) => {
       if (err) {
         res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
