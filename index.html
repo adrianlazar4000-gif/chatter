@@ -4,7 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Chatter</title>
-  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/logo.png?v=3">
+  <link rel="shortcut icon" href="/logo.png?v=3">
   <style>
     * { box-sizing: border-box; }
     body {
@@ -296,65 +297,4 @@
 
     function storeMsg(targetRoom, user, text, time) {
       if (!targetRoom) return;
-      const list = roomMsgs.get(targetRoom) || [];
-      list.push({ user, text, time });
-      if (list.length > MAX_MSGS) list.splice(0, list.length - MAX_MSGS);
-      roomMsgs.set(targetRoom, list);
-      if (targetRoom === room) renderRoomMsgs();
-    }
-
-    function sendMsg(e) {
-      e.preventDefault();
-      const inp = document.getElementById('txt');
-      const text = inp.value.trim();
-      if (!text || !room) return;
-      const time = new Date().toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' });
-      const currentRoom = room;
-      if (!isHttp) {
-        storeMsg(currentRoom, me, text, time);
-      }
-      sendNet({ t: 'msg', id, room: currentRoom, user: me, text, time });
-      inp.value = '';
-    }
-
-    if (bc) {
-      bc.onmessage = ({ data: d }) => {
-        if (!d) return;
-        if (d.t === 'join') {
-          online.set(d.id, { me: d.me, room: d.room });
-          if (room) renderUsers();
-          if (room) bc.postMessage({ t: 'here', id, me, room });
-        } else if (d.t === 'here') {
-          online.set(d.id, { me: d.me, room: d.room });
-          if (room) renderUsers();
-        } else if (d.t === 'leave') {
-          online.delete(d.id);
-          if (room) renderUsers();
-        } else if (d.t === 'msg' && d.room) {
-          storeMsg(d.room, d.user, d.text, d.time);
-        }
-      };
-    }
-
-    function togglePicker() {
-      const p = document.getElementById('picker');
-      p.style.display = p.style.display === 'block' ? 'none' : 'block';
-      if (p.style.display === 'block') { drawTabs(); drawEmojis(); }
-    }
-    function drawTabs() {
-      document.getElementById('tabs').innerHTML = CATS.map((c, idx) =>
-        `<button type="button" class="${idx===catIdx?'active':''}" onclick="catIdx=${idx};document.getElementById('emojiSearch').value='';drawTabs();drawEmojis();">${c.i}</button>`
-      ).join('');
-    }
-    function drawEmojis() {
-      const q = document.getElementById('emojiSearch').value.trim().toLowerCase();
-      const items = q
-        ? CATS.flatMap(c => c.k).filter(([, w]) => w.includes(q))
-        : CATS[catIdx].k;
-      document.getElementById('grid').innerHTML = items.map(([em]) =>
-        `<button type="button" onclick="const i=document.getElementById('txt');i.value+='${em}';i.focus();">${em}</button>`
-      ).join('');
-    }
-  </script>
-</body>
-</html>
+      const list = roomMsgs.get(targetRoom)
