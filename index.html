@@ -27,6 +27,23 @@
       border-radius: 14px;
       padding: 24px;
     }
+    .lobby-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .online-pill {
+      font-size: 12px;
+      font-weight: 600;
+      color: #166534;
+      background: #dcfce7;
+      border: 1px solid #bbf7d0;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
     .field { margin-bottom: 14px; }
     label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
     input, select {
@@ -142,29 +159,20 @@
 
   <div class="card" id="lobby">
     <img src="logo.png" alt="Chatter" style="width:64px;height:64px;display:block;margin:0 auto 10px;object-fit:contain;">
-    <h1 style="margin:0 0 6px;">Chatter</h1>
-    <p style="margin:0 0 18px;color:#64748b;font-size:14px;">Alege Nick și județul.</p>
+    <div class="lobby-head">
+      <h1 style="margin:0;">Chatter</h1>
+      <span class="online-pill" id="lobbyTotal">🟢 0 online</span>
+    </div>
+    <p style="margin:0 0 18px;color:#64748b;font-size:14px;">Alege Nick și camera (România sau județ).</p>
     <div class="field">
       <label for="nick">Nick</label>
       <input id="nick" placeholder="Ex: Andrei" maxlength="24">
     </div>
     <div class="field">
-      <label for="county">Județul</label>
-      <select id="county">
-        <option>Alba</option><option>Arad</option><option>Argeș</option><option>Bacău</option>
-        <option>Bihor</option><option>Bistrița-Năsăud</option><option>Botoșani</option><option>Brașov</option>
-        <option>Brăila</option><option>București</option><option>Buzău</option><option>Caraș-Severin</option>
-        <option>Călărași</option><option>Cluj</option><option>Constanța</option><option>Covasna</option>
-        <option>Dâmbovița</option><option>Dolj</option><option>Galați</option><option>Giurgiu</option>
-        <option>Gorj</option><option>Harghita</option><option>Hunedoara</option><option>Ialomița</option>
-        <option>Iași</option><option>Ilfov</option><option>Maramureș</option><option>Mehedinți</option>
-        <option>Mureș</option><option>Neamț</option><option>Olt</option><option>Prahova</option>
-        <option>Satu Mare</option><option>Sălaj</option><option>Sibiu</option><option>Suceava</option>
-        <option>Teleorman</option><option>Timiș</option><option>Tulcea</option><option>Vaslui</option>
-        <option>Vâlcea</option><option>Vrancea</option>
-      </select>
+      <label for="county">Camera</label>
+      <select id="county"></select>
     </div>
-    <button class="btn" type="button" onclick="enterChat()">Intră în chat</button>
+    <button class="btn" id="enterBtn" type="button">Intră în chat</button>
   </div>
 
   <div class="chat" id="chat">
@@ -193,6 +201,15 @@
 
   <script>
     const MAX_MSGS = 100;
+    const ROOMS = [
+      'România / General',
+      'Alba', 'Arad', 'Argeș', 'Bacău', 'Bihor', 'Bistrița-Năsăud', 'Botoșani', 'Brașov',
+      'Brăila', 'București', 'Buzău', 'Caraș-Severin', 'Călărași', 'Cluj', 'Constanța', 'Covasna',
+      'Dâmbovița', 'Dolj', 'Galați', 'Giurgiu', 'Gorj', 'Harghita', 'Hunedoara', 'Ialomița',
+      'Iași', 'Ilfov', 'Maramureș', 'Mehedinți', 'Mureș', 'Neamț', 'Olt', 'Prahova',
+      'Satu Mare', 'Sălaj', 'Sibiu', 'Suceava', 'Teleorman', 'Timiș', 'Tulcea', 'Vaslui',
+      'Vâlcea', 'Vrancea'
+    ];
     const CATS = [
       { i: '😀', k: [['😀','zambet'],['😄','ras'],['😂','lacrimi'],['🤣','ras'],['😉','ochi'],['😊','rusinat'],['😍','inima'],['😎','cool'],['🥳','petrecere'],['🤔','gand'],['😢','trist'],['😡','nervos']] },
       { i: '👍', k: [['👋','salut'],['👌','ok'],['✌️','pace'],['👍','like'],['👏','bravo'],['🙌','ura'],['🤝','acord'],['🙏','multumesc'],['💪','forta'],['👀','ochi']] },
@@ -200,6 +217,7 @@
       { i: '🎉', k: [['🎉','petrecere'],['☕','cafea'],['🍕','pizza'],['🍺','bere'],['🎵','muzica'],['🎮','joc'],['⚽','fotbal'],['🏆','trofeu'],['🚀','racheta'],['🇷🇴','romania']] }
     ];
     let me = '', room = '', catIdx = 0;
+    let roomCounts = {};
     const isHttp = location.protocol === 'http:' || location.protocol === 'https:';
     let ws = null;
     const pendingQueue = [];
@@ -208,19 +226,45 @@
     const roomMsgs = new Map();
     const id = Math.random().toString(36).slice(2);
 
+    const countySelect = document.getElementById('county');
+    const lobbyEl = document.getElementById('lobby');
+    const chatEl = document.getElementById('chat');
+
+    function initCountySelect() {
+      countySelect.innerHTML = ROOMS.map((r) =>
+        `<option value="${r}">${r} (0)</option>`
+      ).join('');
+      countySelect.value = ROOMS[0];
+    }
+
+    function updateCountyLabels() {
+      for (const opt of countySelect.options) {
+        const count = roomCounts[opt.value] || 0;
+        opt.textContent = `${opt.value} (${count})`;
+      }
+    }
+
+    initCountySelect();
+    document.getElementById('enterBtn').addEventListener('click', enterChat);
+
     function connectWs() {
       if (!isHttp) return;
       const proto = location.protocol === 'https:' ? 'wss' : 'ws';
       ws = new WebSocket(`${proto}://${location.host}`);
       ws.onopen = () => {
         while (pendingQueue.length) ws.send(JSON.stringify(pendingQueue.shift()));
-        if (room) ws.send(JSON.stringify({ t: 'join', me, room }));
+        if (room) ws.send(JSON.stringify({ t: 'join', id, me, room }));
       };
       ws.onmessage = (e) => {
         let d;
         try { d = JSON.parse(e.data); } catch { return; }
         if (!d) return;
-        if (d.t === 'history' && d.room === room) {
+        if (d.t === 'rooms') {
+          roomCounts = d.counts || {};
+          const total = d.total || 0;
+          document.getElementById('lobbyTotal').textContent = `🟢 ${total} online`;
+          updateCountyLabels();
+        } else if (d.t === 'history' && d.room === room) {
           roomMsgs.set(room, (d.msgs || []).slice(-MAX_MSGS));
           renderRoomMsgs();
         } else if (d.t === 'users' && d.room === room) {
@@ -240,7 +284,7 @@
     function sendNet(payload) {
       if (ws && ws.readyState === 1) {
         ws.send(JSON.stringify(payload));
-      } else if (ws && isHttp) {
+      } else if (isHttp) {
         pendingQueue.push(payload);
       } else if (bc) {
         bc.postMessage(payload);
@@ -269,10 +313,10 @@
 
     function enterChat() {
       me = document.getElementById('nick').value.trim() || 'Anonim';
-      room = document.getElementById('county').value;
-      document.getElementById('title').textContent = `Chatter — #${room}`;
-      document.getElementById('lobby').style.display = 'none';
-      document.getElementById('chat').style.display = 'flex';
+      room = countySelect.value || ROOMS[0];
+      document.getElementById('title').textContent = `Chatter — ${room}`;
+      lobbyEl.style.display = 'none';
+      chatEl.style.display = 'flex';
       renderRoomMsgs();
       if (!isHttp) {
         online.set(id, { me, room });
@@ -291,10 +335,72 @@
       }
       sendNet({ t: 'leave', id, room: prevRoom });
       document.getElementById('picker').style.display = 'none';
-      document.getElementById('chat').style.display = 'none';
-      document.getElementById('lobby').style.display = 'block';
+      chatEl.style.display = 'none';
+      lobbyEl.style.display = 'block';
+      updateCountyLabels();
     }
 
     function storeMsg(targetRoom, user, text, time) {
       if (!targetRoom) return;
-      const list = roomMsgs.get(targetRoom)
+      const list = roomMsgs.get(targetRoom) || [];
+      list.push({ user, text, time });
+      if (list.length > MAX_MSGS) list.splice(0, list.length - MAX_MSGS);
+      roomMsgs.set(targetRoom, list);
+      if (targetRoom === room) renderRoomMsgs();
+    }
+
+    function sendMsg(e) {
+      e.preventDefault();
+      const inp = document.getElementById('txt');
+      const text = inp.value.trim();
+      if (!text || !room) return;
+      const time = new Date().toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' });
+      const currentRoom = room;
+      if (!isHttp) {
+        storeMsg(currentRoom, me, text, time);
+      }
+      sendNet({ t: 'msg', id, room: currentRoom, user: me, text, time });
+      inp.value = '';
+    }
+
+    if (bc) {
+      bc.onmessage = ({ data: d }) => {
+        if (!d) return;
+        if (d.t === 'join') {
+          online.set(d.id, { me: d.me, room: d.room });
+          if (room) renderUsers();
+          if (room) bc.postMessage({ t: 'here', id, me, room });
+        } else if (d.t === 'here') {
+          online.set(d.id, { me: d.me, room: d.room });
+          if (room) renderUsers();
+        } else if (d.t === 'leave') {
+          online.delete(d.id);
+          if (room) renderUsers();
+        } else if (d.t === 'msg' && d.room) {
+          storeMsg(d.room, d.user, d.text, d.time);
+        }
+      };
+    }
+
+    function togglePicker() {
+      const p = document.getElementById('picker');
+      p.style.display = p.style.display === 'block' ? 'none' : 'block';
+      if (p.style.display === 'block') { drawTabs(); drawEmojis(); }
+    }
+    function drawTabs() {
+      document.getElementById('tabs').innerHTML = CATS.map((c, idx) =>
+        `<button type="button" class="${idx===catIdx?'active':''}" onclick="catIdx=${idx};document.getElementById('emojiSearch').value='';drawTabs();drawEmojis();">${c.i}</button>`
+      ).join('');
+    }
+    function drawEmojis() {
+      const q = document.getElementById('emojiSearch').value.trim().toLowerCase();
+      const items = q
+        ? CATS.flatMap(c => c.k).filter(([, w]) => w.includes(q))
+        : CATS[catIdx].k;
+      document.getElementById('grid').innerHTML = items.map(([em]) =>
+        `<button type="button" onclick="const i=document.getElementById('txt');i.value+='${em}';i.focus();">${em}</button>`
+      ).join('');
+    }
+  </script>
+</body>
+</html>
