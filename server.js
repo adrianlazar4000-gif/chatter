@@ -6,6 +6,7 @@ const { WebSocketServer } = require('ws');
 const PORT = process.env.PORT || 3000;
 const MAX_MSGS = 100;
 const indexPath = path.join(__dirname, 'index.html');
+const logoPath = path.join(__dirname, 'logo.png');
 
 const server = http.createServer((req, res) => {
   if (req.url === '/' || req.url.startsWith('/?')) {
@@ -16,6 +17,18 @@ const server = http.createServer((req, res) => {
         return;
       }
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(data);
+    });
+    return;
+  }
+  if (req.url === '/logo.png' || req.url.startsWith('/logo.png?')) {
+    fs.readFile(logoPath, (err, data) => {
+      if (err) {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Logo not found');
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'image/png' });
       res.end(data);
     });
     return;
