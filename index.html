@@ -8,16 +8,27 @@
   <link rel="shortcut icon" href="/logo.png?v=3">
   <style>
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
-      font-family: system-ui, sans-serif;
+      padding: 0;
+      height: 100%;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
       background: #f1f5f9;
       color: #0f172a;
-      min-height: 100vh;
+    }
+    body.in-chat {
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    /* Lobby (centrat) */
+    .lobby-wrap {
+      min-height: 100dvh;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 16px;
+      font-family: system-ui, -apple-system, sans-serif;
     }
     .card {
       width: 100%;
@@ -53,132 +64,260 @@
       border-radius: 10px;
       font-size: 14px;
       background: #fff;
+      font-family: inherit;
     }
     .btn {
-      padding: 10px 16px;
+      padding: 9px 14px;
       border: 0;
-      border-radius: 10px;
+      border-radius: 8px;
       background: #2563eb;
       color: #fff;
       font-weight: 600;
+      font-size: 13px;
       cursor: pointer;
+      font-family: system-ui, -apple-system, sans-serif;
     }
-    .card .btn { width: 100%; }
+    .btn:hover { background: #1d4ed8; }
+    .card .btn { width: 100%; padding: 11px 16px; font-size: 14px; border-radius: 10px; }
+
+    /* Chat full-screen (stil mIRC / qwebirc) */
     .chat {
       display: none;
-      width: 100%;
-      max-width: 760px;
-      height: 80vh;
-      background: #fff;
-      border: 1px solid #e2e8f0;
-      border-radius: 14px;
-      overflow: hidden;
+      width: 100vw;
+      height: 100dvh;
       flex-direction: column;
+      background: #ffffff;
       position: relative;
+      overflow: hidden;
     }
     .chat-top {
+      height: 44px;
+      flex: 0 0 44px;
       background: #0f172a;
-      color: #fff;
-      padding: 12px 16px;
+      color: #f8fafc;
+      padding: 0 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid #1e293b;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .chat-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .chat-brand img {
+      width: 22px;
+      height: 22px;
+      object-fit: contain;
+      border-radius: 4px;
+      background: #fff;
+      padding: 1px;
+    }
+    .chat-brand strong {
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chat-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .top-online {
+      font-size: 12px;
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #22c55e;
+      display: inline-block;
     }
     .chat-top button {
-      background: rgba(255,255,255,0.15);
+      background: rgba(255, 255, 255, 0.12);
       color: #fff;
-      border: 0;
-      border-radius: 8px;
-      padding: 6px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
     }
-    .chat-body { flex: 1; display: flex; min-height: 0; }
+    .chat-top button:hover { background: rgba(255, 255, 255, 0.2); }
+
+    .chat-body {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      width: 100%;
+    }
     .msgs {
       flex: 1;
-      padding: 14px;
+      min-width: 0;
+      padding: 6px 10px;
       overflow-y: auto;
+      background: #ffffff;
+      font-size: 13px;
+      line-height: 1.42;
+    }
+    .line {
+      padding: 1px 4px;
+      border-radius: 3px;
+      word-break: break-word;
+    }
+    .line:nth-child(even) { background: #f8fafc; }
+    .line.me { background: #eff6ff; }
+    .ts { color: #64748b; margin-right: 4px; }
+    .nick { font-weight: 700; color: #0f766e; margin-right: 4px; }
+    .line.me .nick { color: #1d4ed8; }
+    .text { color: #0f172a; }
+
+    .users {
+      width: 185px;
+      flex: 0 0 185px;
+      border-left: 1px solid #cbd5e1;
       background: #f8fafc;
       display: flex;
       flex-direction: column;
-      align-items: flex-start;
-      gap: 8px;
+      min-height: 0;
+      font-family: system-ui, -apple-system, sans-serif;
     }
-    .msg {
-      background: #fff;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 8px 12px;
-      max-width: 85%;
+    .users h3 {
+      margin: 0;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      border-bottom: 1px solid #e2e8f0;
+      background: #ffffff;
     }
-    .msg.me { background: #dbeafe; border-color: #bfdbfe; }
-    .meta { font-size: 11px; color: #64748b; margin-bottom: 2px; }
-    .users {
-      width: 190px;
-      border-left: 1px solid #e2e8f0;
-      padding: 12px;
-      background: #fff;
+    .users ul {
+      list-style: none;
+      margin: 0;
+      padding: 6px 8px;
       overflow-y: auto;
-    }
-    .users h3 { margin: 0 0 10px; font-size: 13px; color: #475569; }
-    .users ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
-    .bar {
       display: flex;
-      gap: 8px;
-      padding: 10px 12px;
-      border-top: 1px solid #e2e8f0;
-      background: #fff;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 12.5px;
+    }
+    .users li {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 4px;
+      border-radius: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .users li.me { font-weight: 700; color: #1d4ed8; background: #eff6ff; }
+
+    .bar {
+      height: 44px;
+      flex: 0 0 44px;
+      display: flex;
+      gap: 6px;
+      padding: 5px 8px;
+      border-top: 1px solid #cbd5e1;
+      background: #f1f5f9;
+      align-items: center;
     }
     .emoji-btn {
-      width: 42px;
+      width: 36px;
+      height: 34px;
       border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      background: #f8fafc;
-      font-size: 19px;
+      border-radius: 6px;
+      background: #ffffff;
+      font-size: 17px;
       cursor: pointer;
+      flex-shrink: 0;
     }
+    .bar input {
+      flex: 1;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13px;
+      background: #ffffff;
+    }
+    .bar .btn { height: 34px; padding: 0 14px; flex-shrink: 0; }
+
     .picker {
       display: none;
       position: absolute;
-      bottom: 62px;
-      left: 12px;
+      bottom: 50px;
+      left: 8px;
       width: 300px;
       background: #fff;
       border: 1px solid #cbd5e1;
-      border-radius: 12px;
+      border-radius: 10px;
       padding: 8px;
-      box-shadow: 0 10px 24px rgba(0,0,0,0.12);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14);
+      z-index: 20;
+      font-family: system-ui, -apple-system, sans-serif;
     }
     .tabs { display: flex; gap: 4px; margin-bottom: 6px; }
     .tabs button { flex: 1; border: 0; background: #f1f5f9; border-radius: 6px; padding: 4px; cursor: pointer; }
     .tabs button.active { background: #dbeafe; }
+    .picker input { padding: 7px 9px; font-size: 13px; border-radius: 7px; }
     .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; max-height: 170px; overflow-y: auto; margin-top: 6px; }
     .grid button { border: 0; background: none; font-size: 19px; cursor: pointer; padding: 3px 0; }
+
+    @media (max-width: 640px) {
+      .users { width: 120px; flex-basis: 120px; }
+      .top-online span:last-child { display: none; }
+    }
   </style>
 </head>
 <body>
 
-  <div class="card" id="lobby">
-    <img src="logo.png" alt="Chatter" style="width:64px;height:64px;display:block;margin:0 auto 10px;object-fit:contain;">
-    <div class="lobby-head">
-      <h1 style="margin:0;">Chatter</h1>
-      <span class="online-pill" id="lobbyTotal">🟢 0 online</span>
+  <div class="lobby-wrap" id="lobbyWrap">
+    <div class="card" id="lobby">
+      <img src="logo.png" alt="Chatter" style="width:64px;height:64px;display:block;margin:0 auto 10px;object-fit:contain;">
+      <div class="lobby-head">
+        <h1 style="margin:0;">Chatter</h1>
+        <span class="online-pill" id="lobbyTotal">🟢 0 online</span>
+      </div>
+      <p style="margin:0 0 18px;color:#64748b;font-size:14px;">Alege Nick și camera (România sau județ).</p>
+      <div class="field">
+        <label for="nick">Nick</label>
+        <input id="nick" placeholder="Ex: Andrei" maxlength="24">
+      </div>
+      <div class="field">
+        <label for="county">Camera</label>
+        <select id="county"></select>
+      </div>
+      <button class="btn" id="enterBtn" type="button">Intră în chat</button>
     </div>
-    <p style="margin:0 0 18px;color:#64748b;font-size:14px;">Alege Nick și camera (România sau județ).</p>
-    <div class="field">
-      <label for="nick">Nick</label>
-      <input id="nick" placeholder="Ex: Andrei" maxlength="24">
-    </div>
-    <div class="field">
-      <label for="county">Camera</label>
-      <select id="county"></select>
-    </div>
-    <button class="btn" id="enterBtn" type="button">Intră în chat</button>
   </div>
 
   <div class="chat" id="chat">
     <div class="chat-top">
-      <strong id="title">Chatter</strong>
-      <button type="button" onclick="backLobby()">Schimbă camera</button>
+      <div class="chat-brand">
+        <img src="logo.png" alt="">
+        <strong id="title">Chatter</strong>
+      </div>
+      <div class="chat-meta">
+        <div class="top-online">
+          <span class="dot"></span>
+          <span id="topTotal">0 total</span>
+        </div>
+        <button type="button" onclick="backLobby()">Schimbă camera</button>
+      </div>
     </div>
     <div class="chat-body">
       <div class="msgs" id="msgs"></div>
@@ -218,6 +357,7 @@
     ];
     let me = '', room = '', catIdx = 0;
     let roomCounts = {};
+    let totalOnline = 0;
     const isHttp = location.protocol === 'http:' || location.protocol === 'https:';
     let ws = null;
     const pendingQueue = [];
@@ -227,7 +367,7 @@
     const id = Math.random().toString(36).slice(2);
 
     const countySelect = document.getElementById('county');
-    const lobbyEl = document.getElementById('lobby');
+    const lobbyWrap = document.getElementById('lobbyWrap');
     const chatEl = document.getElementById('chat');
 
     function initCountySelect() {
@@ -244,8 +384,31 @@
       }
     }
 
+    function updateTotals(total) {
+      totalOnline = total || 0;
+      document.getElementById('lobbyTotal').textContent = `🟢 ${totalOnline} online`;
+      document.getElementById('topTotal').textContent = `${totalOnline} total`;
+    }
+
     initCountySelect();
     document.getElementById('enterBtn').addEventListener('click', enterChat);
+
+    function renderUsersList(list) {
+      document.getElementById('usersCount').textContent = `Online (${list.length})`;
+      const ul = document.getElementById('users');
+      ul.innerHTML = '';
+      list.forEach((n) => {
+        const li = document.createElement('li');
+        if (n === me) li.className = 'me';
+        const dot = document.createElement('span');
+        dot.className = 'dot';
+        const label = document.createElement('span');
+        label.textContent = n === me ? `${n} (tu)` : n;
+        li.appendChild(dot);
+        li.appendChild(label);
+        ul.appendChild(li);
+      });
+    }
 
     function connectWs() {
       if (!isHttp) return;
@@ -261,15 +424,13 @@
         if (!d) return;
         if (d.t === 'rooms') {
           roomCounts = d.counts || {};
-          const total = d.total || 0;
-          document.getElementById('lobbyTotal').textContent = `🟢 ${total} online`;
+          updateTotals(d.total || 0);
           updateCountyLabels();
         } else if (d.t === 'history' && d.room === room) {
           roomMsgs.set(room, (d.msgs || []).slice(-MAX_MSGS));
           renderRoomMsgs();
         } else if (d.t === 'users' && d.room === room) {
-          document.getElementById('usersCount').textContent = `Online (${d.users.length})`;
-          document.getElementById('users').innerHTML = d.users.map(n => `<li>🟢 ${n}</li>`).join('');
+          renderUsersList(d.users || []);
         } else if (d.t === 'msg' && d.room) {
           storeMsg(d.room, d.user, d.text, d.time);
         }
@@ -293,29 +454,47 @@
 
     function renderUsers() {
       const list = [...online.values()].filter(u => u.room === room).map(u => u.me);
-      document.getElementById('usersCount').textContent = `Online (${list.length})`;
-      document.getElementById('users').innerHTML = list.map(n => `<li>🟢 ${n}</li>`).join('');
+      renderUsersList(list);
     }
 
     function renderRoomMsgs() {
       const box = document.getElementById('msgs');
+      const wasNearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
       const list = roomMsgs.get(room) || [];
       box.innerHTML = '';
       list.forEach(({ user, text, time }) => {
-        const d = document.createElement('div');
-        d.className = 'msg' + (user === me ? ' me' : '');
-        d.innerHTML = `<div class="meta">${user} · ${time}</div><div></div>`;
-        d.lastChild.textContent = text;
-        box.appendChild(d);
+        const line = document.createElement('div');
+        line.className = 'line' + (user === me ? ' me' : '');
+
+        const ts = document.createElement('span');
+        ts.className = 'ts';
+        ts.textContent = `[${time}]`;
+
+        const nick = document.createElement('span');
+        nick.className = 'nick';
+        nick.textContent = `<${user}>`;
+
+        const msgText = document.createElement('span');
+        msgText.className = 'text';
+        msgText.textContent = text;
+
+        line.appendChild(ts);
+        line.appendChild(nick);
+        line.appendChild(msgText);
+        box.appendChild(line);
       });
-      box.scrollTop = box.scrollHeight;
+      if (wasNearBottom || list.length <= 1) {
+        box.scrollTop = box.scrollHeight;
+      }
     }
 
     function enterChat() {
       me = document.getElementById('nick').value.trim() || 'Anonim';
       room = countySelect.value || ROOMS[0];
-      document.getElementById('title').textContent = `Chatter — ${room}`;
-      lobbyEl.style.display = 'none';
+      document.getElementById('title').textContent = `Chatter — #${room}`;
+      document.title = `Chatter — #${room}`;
+      document.body.classList.add('in-chat');
+      lobbyWrap.style.display = 'none';
       chatEl.style.display = 'flex';
       renderRoomMsgs();
       if (!isHttp) {
@@ -336,7 +515,9 @@
       sendNet({ t: 'leave', id, room: prevRoom });
       document.getElementById('picker').style.display = 'none';
       chatEl.style.display = 'none';
-      lobbyEl.style.display = 'block';
+      document.body.classList.remove('in-chat');
+      document.title = 'Chatter';
+      lobbyWrap.style.display = 'flex';
       updateCountyLabels();
     }
 
